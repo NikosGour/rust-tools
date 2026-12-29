@@ -3,8 +3,9 @@ use std::error::Error;
 use std::fs;
 use std::fs::DirEntry;
 use std::path::Path;
-use tracing::{debug, error, info, trace};
+use tracing::{debug, error, trace};
 
+mod file_navigation;
 pub mod utils;
 
 const EXCLUDED_DIRECTORIES: &[&str] = &["node_modules"];
@@ -24,7 +25,7 @@ where
         let entry = entry?;
         let path = entry.path();
 
-        if let Ok((skip, reason)) = should_skip_file(&entry)
+        if let Ok((skip, reason)) = should_skip_node(&entry)
             && skip
         {
             if let Some(reason) = reason {
@@ -43,7 +44,7 @@ where
     Ok(())
 }
 
-fn should_skip_file(node: &DirEntry) -> Result<(bool, Option<&str>), Box<dyn Error>> {
+fn should_skip_node(node: &DirEntry) -> Result<(bool, Option<&str>), Box<dyn Error>> {
     let path = node.path();
     match path.file_name() {
         None => {
