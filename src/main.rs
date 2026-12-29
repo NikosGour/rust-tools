@@ -3,7 +3,7 @@ use std::error::Error;
 use std::fs;
 use std::fs::DirEntry;
 use std::path::Path;
-use tracing::{debug, info};
+use tracing::{debug, error, info, trace};
 
 pub mod utils;
 
@@ -24,11 +24,18 @@ where
         let entry = entry?;
         let path = entry.path();
 
-        debug!(parent =? dir.as_ref(), path =? path, type_ =? entry.file_type()?, "read child");
-        if should_skip_file(&entry)? {
-            debug!(dir =? path.file_name().unwrap(), full_path =? path, "Skipped excluded directory");
+        if let Ok((skip, reason)) = should_skip_file(&entry)
+            && skip
+        {
+            if let Some(reason) = reason {
+                debug!(node =% path.file_name().unwrap().display(), full_path =% path.display(), "skipped, reason: {reason}");
+            } else {
+                error!(node =% path.file_name().unwrap().display(), full_path =% path.display(), "skipped, found no reason for skipping")
+            };
             continue;
         }
+
+        debug!(path =% path.display(), parent =% dir.as_ref().display(), "read child");
         if entry.file_type()?.is_dir() {
             parse_tree(path)?;
         }
@@ -36,19 +43,41 @@ where
     Ok(())
 }
 
-fn should_skip_file(node: &DirEntry) -> Result<bool, Box<dyn Error>> {
+fn should_skip_file(node: &DirEntry) -> Result<(bool, Option<&str>), Box<dyn Error>> {
     let path = node.path();
     match path.file_name() {
         None => {
-            return Err(format!("Couldn't read file_name for path: {:?}", path).into());
+            return Err(format!("couldn't read file_name for path: {:?}", path).into());
         }
         Some(file_name) => {
             if EXCLUDED_DIRECTORIES.contains(&file_name.to_str().unwrap()) {
-                return Ok(true);
+                return Ok((true, Some("excluded directory")));
             }
         }
     }
-    let is_file = node.file_type()?.is_file();
-    let extension = path.extension().unwrap().to_str().unwrap();
-    Ok(is_file && !ALLOWED_EXTENSIONS.contains(&extension))
+    let file_type = node.file_type()?;
+    if file_type.is_dir() {
+        return Ok((false, None));
+    }
+
+    trace!(path = %path.display(), ftype =? node.file_type()?, is_file = file_type.is_file(), "file type: ");
+    let extension = path.extension();
+    if file_type.is_file() && extension.is_none() {
+        return Ok((true, Some("no extension")));
+    };
+
+    let Some(extension) = extension else {
+        return Err(format!(
+            "file is neither file nor dir and has no extension: {:?}, {:?}",
+            path, file_type
+        )
+        .into());
+    };
+
+    let extension = extension.to_str().unwrap();
+    if file_type.is_file() && !ALLOWED_EXTENSIONS.contains(&extension) {
+        return Ok((true, Some("not allowed extension")));
+    }
+
+    Ok((false, None))
 }
