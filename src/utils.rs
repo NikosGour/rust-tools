@@ -1,3 +1,5 @@
+use std::error::Error;
+use std::path::Path;
 use tracing_subscriber::fmt::{FormatFields, format};
 
 const RESET: &str = "\x1b[0m";
@@ -30,4 +32,13 @@ impl ColoredFieldFormatter {
 
 pub fn init_logging() {
     tracing_subscriber::fmt().with_env_filter("debug").fmt_fields(ColoredFieldFormatter::formatter()).init();
+}
+
+
+pub fn file_name<T>(path: &T) -> Result<&str, Box<dyn Error>> where T: AsRef<Path> {
+    let path = path.as_ref();
+    path.file_name()
+        .ok_or(format!("couldn't read file_name for path: {:?}", path))?
+        .to_str()
+        .ok_or(format!("couldn't read file_name for path: {:?}", path).into())
 }

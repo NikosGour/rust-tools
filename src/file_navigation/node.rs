@@ -1,6 +1,8 @@
 use crate::file_navigation::{File, FileTree};
 
-pub enum Node {
+#[derive(Debug)]
+pub enum Node
+{
     Dir(FileTree),
     File(File),
 }

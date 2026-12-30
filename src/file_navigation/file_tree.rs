@@ -1,43 +1,40 @@
-use std::marker::PhantomData;
+use tracing::debug;
 use crate::file_navigation::{BarrelFile, Node};
 
-trait FileTreeType {}
-pub struct Root;
-pub struct NonRoot;
-
-impl FileTreeType for Root {}
-impl FileTreeType for NonRoot {}
-
-pub struct FileTree<IsRoot = NonRoot>
-where
-    IsRoot: FileTreeType,
-{
+#[derive(Debug)]
+pub struct FileTree {
     pub(crate) name: String,
     pub(crate) barrel_file: BarrelFile,
     children: Vec<Node>,
-    file_tree_type: PhantomData<IsRoot>,
+    is_root: bool,
 }
 
-impl<IsRoot> FileTree<IsRoot>
-where
-    IsRoot: FileTreeType,
-{
-    pub fn new(name: String, children: Vec<Node>) -> FileTree<NonRoot> {
-        let barrel_file = BarrelFile::resolve_barrel_file(&children, false);
+impl FileTree {
+    pub fn new_root(name: String, children: Vec<Node>) -> Self {
+        let is_root = true;
+        let barrel_file = BarrelFile::resolve_barrel_file(&children, is_root);
         FileTree {
             name,
             barrel_file,
             children,
-            file_tree_type: Default::default(),
+            is_root,
         }
     }
-    pub fn new_root(name: String, children: Vec<Node>) -> FileTree<Root> {
-        let barrel_file = BarrelFile::resolve_barrel_file(&children, true);
+    pub fn new(name: String, children: Vec<Node>) -> Self {
+        let is_root = false;
+        let barrel_file = BarrelFile::resolve_barrel_file(&children, is_root);
         FileTree {
             name,
             barrel_file,
             children,
-            file_tree_type: Default::default(),
+            is_root,
+        }
+    }
+
+    pub fn print_children(&self) {
+        debug!("parent: {}", self.name);
+        for child in &self.children {
+            debug!("{:?}", child.name());
         }
     }
 }

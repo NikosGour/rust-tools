@@ -1,5 +1,6 @@
 use crate::file_navigation::{is_leaf, Node};
 
+#[derive(Debug)]
 pub enum BarrelFile {
     NeedNot,
     Has,
