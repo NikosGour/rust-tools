@@ -5,7 +5,7 @@ use crate::file_navigation::{BarrelFile, Node};
 pub struct FileTree {
     pub(crate) name: String,
     pub(crate) barrel_file: BarrelFile,
-    children: Vec<Node>,
+    pub(crate) children: Vec<Node>,
     is_root: bool,
 }
 

@@ -51,9 +51,7 @@ where
         let child: Node = if entry.file_type()?.is_dir() {
             parse_tree_non_root(path, false)?
         } else {
-            Node::File(File {
-                name: file_name(&path)?.to_string(),
-            })
+            Node::File(File::new(path)?)
         };
         children.push(child);
     }

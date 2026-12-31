@@ -11,3 +11,8 @@ serde = { version = "1", features = ["derive"] }
 dotenvy = "0.15.7"
 chrono = { version = "0.4.45", features = ["serde"] }
 rand = "0.10.4"
+regex = "1.13.2"
+
+[dev-dependencies]
+assert_unordered = "0.4.0"
+pretty_assertions = { version = "1.4.1"}
